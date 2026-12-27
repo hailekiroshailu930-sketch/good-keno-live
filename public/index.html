@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>GOOD KENO 80 - Cashier POS</title>
+<style>
+:root{--bg:#090d16;--panel:#111827;--card:#1f2937;--gold:#facc15;--green:#10b981;--blue:#3b82f6;--red:#ef4444;--border:#374151}
+*{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:var(--bg);color:#f9fafb;padding:12px}
+.wrap{max-width:960px;margin:0 auto}header{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:10px 0}
+.num{background:#facc15;border:1px solid #ca8a04;color:#090d16;padding:9px 0;text-align:center;border-radius:6px;font-weight:900;cursor:pointer;font-size:14px;transition:0.15s}
+.num.sel{background:#2563eb;color:#fff;border-color:#93c5fd;transform:scale(1.05)}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tab{background:var(--card);color:#cbd5e1;border:1px solid var(--border);padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px}
+.tab.active{background:var(--gold);color:#000}.side-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
+.side-btn{background:var(--card);color:#fff;border:1px solid var(--border);padding:8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700}.side-btn.active{background:var(--gold);color:#000}
+input,button.btn{padding:9px 12px;border-radius:6px;font-weight:700}input{background:#090d16;border:1px solid var(--border);color:#fff}
+button.btn{background:var(--green);color:#03150d;border:none;cursor:pointer}
+button.btn-blue{background:var(--blue);color:#fff;border:none;padding:9px 12px;border-radius:6px;font-weight:700;cursor:pointer}
+button.btn-red{background:var(--red);color:#fff;border:none;padding:9px 12px;border-radius:6px;font-weight:700;cursor:pointer}
+.stake-presets{display:none;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.chip-btn{background:#1e293b;color:#fde68a;border:1px solid var(--gold);padding:8px 14px;border-radius:6px;font-weight:800;cursor:pointer;font-size:13px}
+.win-box{background:#064e3b;border:1px solid var(--green);color:#a7f3d0;padding:10px;border-radius:8px;margin-top:10px;font-size:14px;font-weight:800}
+.receipt{background:#fff;color:#000;padding:12px;border-radius:6px;width:280px;font-family:monospace;font-size:13px;margin-top:10px;display:none}
+#qrBox{display:flex;justify-content:center;margin:8px 0}
+.mini-ball{width:28px;height:28px;border-radius:50%;background:var(--gold);color:#000;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;margin:3px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}th,td{border:1px solid var(--border);padding:7px 6px;text-align:left}th{background:#1e293b;color:var(--gold)}
+@media print{body *{visibility:hidden}#receiptBox,#receiptBox *{visibility:visible}#receiptBox{position:fixed;left:0;top:0;width:100%}}
+</style></head><body><div class="wrap">
+<header><div><strong style="color:var(--gold)">GOOD KENO 80</strong> <span id="shopBadge" style="font-size:12px;color:#93c5fd"></span></div>
+<div style="display:flex;gap:12px;align-items:center"><a href="/tv.html" target="_blank" style="color:var(--gold);font-weight:700;text-decoration:none">[LIVE TV]</a><span>ROUND #<b id="roundId">---</b></span><span style="color:var(--green);font-weight:900" id="timer">--:--</span></div></header>
+<div class="tabs">
+  <button class="tab active" onclick="showTab('pos',this)">1. Issue Ticket</button>
+  <button class="tab" onclick="openProtectedTab('redeem',this)">2. Scan / Redeem (PIN)</button>
+  <button class="tab" onclick="showTab('history',this)">3. Round Results</button>
+  <button class="tab" onclick="openProtectedTab('audit',this)">4. Audit Report (PIN)</button>
+</div>
+<div id="view-pos" class="panel">
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><span id="oddsInfo" style="color:var(--gold);font-weight:700;font-size:13px">Select 1 to 10 numbers</span>
+  <div><button class="tab" onclick="quickPick(4)">4 Picks</button><button class="tab" onclick="quickPick(6)">6 Picks</button><button class="tab" onclick="clearAll()">Clear</button></div></div>
+  <div class="grid" id="board"></div><div class="side-grid" id="sideBox"></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <input type="text" id="branch" value="Terminal-1" style="width:105px"/>
+    <input type="number" id="stake" value="0" min="1" onfocus="openPresets()" onclick="openPresets()" oninput="updateUI()" placeholder="Stake" style="width:95px"/>
+    <button class="btn" onclick="cutTicket()">Issue Ticket</button><button class="tab" onclick="window.print()">Print</button>
+  </div>
+  <div class="stake-presets" id="stakePresets">
+    <button type="button" class="chip-btn" onclick="addStake(20)">+20</button><button type="button" class="chip-btn" onclick="addStake(50)">+50</button>
+    <button type="button" class="chip-btn" onclick="addStake(100)">+100</button><button type="button" class="chip-btn" onclick="addStake(200)">+200</button>
+    <button type="button" class="tab" style="color:#fca5a5" onclick="resetStake()">C (0)</button>
+  </div>
+  <div class="win-box" id="winPreview">Total Potential Payout (Max Win): 0.00 ETB</div><div class="receipt" id="receiptBox"></div>
+</div>
+<div id="view-redeem" class="panel" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <span style="color:var(--gold);font-size:13px;font-weight:700">Admin Scan, Payout & Void</span>
+    <button class="tab" style="color:#fca5a5" onclick="lockAdmin()">Lock Admin</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <input type="text" id="scanCode" placeholder="Ticket ID or 6-char code" style="flex:1;min-width:190px"/>
+    <button class="btn-blue" onclick="document.getElementById('qrFile').click()">[Camera Scan]</button>
+    <input type="file" id="qrFile" accept="image/*" capture="environment" style="display:none" onchange="scanFromPhoto(this)"/>
+    <button class="btn" onclick="checkRedeem()">Redeem / Pay</button><button class="btn-red" onclick="cancelTicket()">Void / Cancel</button>
+    <button class="tab" style="border-color:var(--gold);color:var(--gold)" onclick="loadUnpaid()">[Unpaid Winners]</button>
+  </div>
+  <div id="redeemOut" style="margin-top:14px;font-size:16px;font-weight:800;padding:10px;border-radius:8px;background:#090d16;display:none"></div>
+  <div id="redeemDetails" style="margin-top:8px;font-size:13px;color:#cbd5e1"></div>
+  <div id="unpaidBox" style="margin-top:12px"></div>
+</div>
+<div id="view-history" class="panel" style="display:none">
+  <div style="display:flex;gap:8px"><input type="number" id="lookupRoundInput" placeholder="Enter Round #"/><button class="btn" onclick="lookupRound()">Search Round</button></div>
+  <div id="lookupOut" style="margin-top:12px"></div>
+</div>
+<div id="view-audit" class="panel" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <button class="btn" onclick="loadAudit()">Refresh Audit</button>
+    <button class="tab" style="color:#fca5a5" onclick="lockAdmin()">Lock Admin</button>
+  </div>
+  <table id="auditSummaryTable" style="margin-top:10px"><thead><tr><th>Category</th><th>Tickets</th><th>Amount (ETB)</th></tr></thead><tbody id="auditSummaryRows"></tbody></table>
+  <table><thead><tr><th>ID</th><th>Terminal</th><th>Round</th><th>Stake</th><th>Status</th><th>Payout</th></tr></thead><tbody id="auditRows"></tbody></table>
+</div></div>
+<script>
+let picks=new Set(),sidePick=null,paytable={},sideOdds={},currentShop="",adminPin=sessionStorage.getItem("keno_pin")||"";
+const sideNames={HEADS:"Heads (1-40)",TAILS:"Tails (41-80)",EVENS:"Evens (10/10)",OVER_810:"Over 810",UNDER_810:"Under 810",SUM_ODD:"Sum Odd",SUM_EVEN:"Sum Even"};
+for(let i=1;i<=80;i++){let d=document.createElement("div");d.className="num";d.id="p-"+i;d.textContent=i;d.onclick=()=>{sidePick=null;renderSides();if(picks.has(i))picks.delete(i);else if(picks.size<10)picks.add(i);updateUI()};board.appendChild(d)}
+function fmtTime(sec){let m=String(Math.floor(sec/60)).padStart(2,"0"),s=String(sec%60).padStart(2,"0");return m+":"+s}
+function openPresets(){stakePresets.style.display="flex"}
+function addStake(val){stake.value=(Number(stake.value)||0)+val;updateUI()}
+function resetStake(){stake.value=0;updateUI()}
+function lockAdmin(){adminPin="";sessionStorage.removeItem("keno_pin");showTab("pos",document.querySelector(".tabs .tab"));alert("Admin Locked")}
+async function openProtectedTab(id,btn){
+  if(!adminPin){
+    const entered=prompt("Enter Admin PIN to access Scan / Audit:");
+    if(!entered)return;
+    const res=await fetch("/api/verify-pin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({adminPin:entered})});
+    if(!res.ok){alert("Wrong Admin PIN!");return}
+    adminPin=entered;sessionStorage.setItem("keno_pin",adminPin);
+  }
+  showTab(id,btn);
+}
+function renderSides(){sideBox.innerHTML=Object.entries(sideOdds).map(([k,o])=>'<button class="side-btn '+(sidePick===k?'active':'')+'" onclick="pickSide(\''+k+'\')">'+(sideNames[k]||k)+' ('+o+'x)</button>').join("")}
+function pickSide(k){picks.clear();sidePick=sidePick===k?null:k;renderSides();updateUI()}
+function quickPick(n){sidePick=null;renderSides();picks.clear();while(picks.size<n)picks.add(Math.floor(Math.random()*80)+1);updateUI()}
+function clearAll(){picks.clear();sidePick=null;renderSides();updateUI()}
+function updateUI(){
+  for(let i=1;i<=80;i++)document.getElementById("p-"+i).classList.toggle("sel",picks.has(i));
+  const st=Math.max(0,Number(stake.value)||0);
+  let maxMult=0;
+  if(sidePick){maxMult=sideOdds[sidePick]||0;oddsInfo.textContent="Pick: "+(sideNames[sidePick]||sidePick)+" | Odds: "+maxMult+"x"}
+  else if(picks.size){const row=paytable[picks.size]||{};const vals=Object.values(row);maxMult=vals.length?Math.max(...vals):0;oddsInfo.textContent="Selected ("+picks.size+"): "+Object.entries(row).map(([h,m])=>h+"->"+m+"x").join(" | ")}
+  else{oddsInfo.textContent="Select 1 to 10 numbers"}
+  winPreview.textContent="Total Potential Payout (Max Win): "+(st*maxMult).toFixed(2)+" ETB";
+}
+async function sync(){
+  try{
+    let d=await(await fetch("/api/state")).json();
+    currentShop=d.shopId;shopBadge.textContent=d.shopId;roundId.textContent=d.currentRound;timer.textContent=fmtTime(d.secondsLeft);
+    if(!Object.keys(paytable).length){paytable=d.paytable;sideOdds=d.sideOdds;renderSides();updateUI()}
+  }catch(e){}
+}
+async function cutTicket(){
+  let res=await fetch("/api/ticket",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({betType:sidePick?"SIDE":"NUMBERS",picks:Array.from(picks),sidePick,stake:Number(stake.value),branch:branch.value})});
+  let d=await res.json();if(!res.ok)return alert(d.error);
+  let t=d.ticket;let maxM=t.betType==="NUMBERS"?Math.max(...Object.values(paytable[t.picks.length]||{0:0})):(sideOdds[t.sidePick]||0);
+  receiptBox.style.display="block";
+  let qrImg=d.qrDataUrl?'<img src="'+d.qrDataUrl+'" style="width:130px;height:130px;border:2px solid #000"/>':'';
+  receiptBox.innerHTML='<div style="text-align:center;font-weight:bold">*** GOOD KENO ('+t.shopId+') ***</div><hr/>ID: <b>'+t.ticketId+'</b><br/>TERMINAL: '+t.branch+' | ROUND: #'+t.round+'<br/>PICKS: '+(t.betType==="NUMBERS"?t.picks.join(","):sideNames[t.sidePick])+'<br/>STAKE: <b>'+t.stake+' ETB</b><br/>MAX WIN: <b>'+(t.stake*maxM).toFixed(2)+' ETB</b><div id="qrBox">'+qrImg+'</div><div style="text-align:center;font-size:11px">Valid only at '+t.shopId+'</div>';
+  clearAll();resetStake();
+}
+async function scanFromPhoto(inp){
+  if(!inp.files||!inp.files[0])return;
+  if("BarcodeDetector" in window){
+    try{
+      const det=new BarcodeDetector({formats:["qr_code"]});
+      const bmp=await createImageBitmap(inp.files[0]);
+      const codes=await det.detect(bmp);
+      if(codes.length){
+        const code=codes[0].rawValue.trim().toUpperCase();
+        scanCode.value=code;
+        if(currentShop && !code.startsWith(currentShop+"-")){showMsg("var(--red)","Invalid Shop QR! ("+currentShop+")","");return}
+        checkRedeem();return;
+      }
+    }catch(e){}
+  }
+  alert("Could not read QR from photo. Please enter code manually.");
+}
+function showMsg(color,main,det){
+  redeemOut.style.display="block";redeemOut.style.color=color;redeemOut.textContent=main;redeemDetails.textContent=det||"";
+}
+async function checkRedeem(){
+  if(!scanCode.value.trim()){alert("Please enter Ticket ID!");return}
+  showMsg("var(--gold)","Checking ticket...","");
+  try{
+    let res=await fetch("/api/redeem",{method:"POST",headers:{"Content-Type":"application/json","x-admin-pin":adminPin},body:JSON.stringify({ticketId:scanCode.value,pcName:branch.value})});
+    let d=await res.json();
+    if(!res.ok){showMsg("var(--red)",d.error||"Error","");return}
+    let col=d.status==="PAID_NOW"?"var(--green)":d.status==="LOST"?"var(--red)":"var(--gold)";
+    let det="";
+    if(d.ticket){
+      let p=d.ticket.betType==="NUMBERS"?d.ticket.picks.join(", "):(sideNames[d.ticket.sidePick]||d.ticket.sidePick);
+      det="Round: #"+d.ticket.round+" | Picks: ["+p+"] | Stake: "+d.ticket.stake+" ETB | Payout: "+d.ticket.winAmount+" ETB";
+    }
+    showMsg(col,d.message,det);
+  }catch(e){showMsg("var(--red)","Server connection failed!","")}
+}
+async function cancelTicket(){
+  if(!scanCode.value.trim()){alert("Please enter Ticket ID!");return}
+  if(!confirm("Are you sure you want to VOID this ticket?"))return;
+  showMsg("var(--gold)","Voiding ticket...","");
+  try{
+    let res=await fetch("/api/cancel",{method:"POST",headers:{"Content-Type":"application/json","x-admin-pin":adminPin},body:JSON.stringify({ticketId:scanCode.value,pcName:branch.value})});
+    let d=await res.json();
+    if(!res.ok){showMsg("var(--red)",d.error||"Error","");return}
+    showMsg("var(--green)",d.message,"Status: CANCELLED");
+  }catch(e){showMsg("var(--red)","Server connection failed!","")}
+}
+async function loadUnpaid(){
+  let res=await fetch("/api/unpaid",{headers:{"x-admin-pin":adminPin}});
+  if(!res.ok)return alert("Admin PIN required");
+  let list=await res.json();
+  if(!list.length){unpaidBox.innerHTML='<div style="color:#9ca3af;font-size:13px">No unpaid winning tickets found.</div>';return}
+  unpaidBox.innerHTML='<div style="color:var(--gold);font-weight:700;font-size:13px;margin-bottom:6px">Unpaid Winning Tickets ('+list.length+'):</div><table><thead><tr><th>Ticket ID</th><th>Round</th><th>Picks</th><th>Stake</th><th>Payout</th><th>Action</th></tr></thead><tbody>'+
+  list.map(t=>{let p=t.betType==="NUMBERS"?t.picks.join(","):(sideNames[t.sidePick]||t.sidePick);return '<tr><td><b>'+t.ticketId+'</b></td><td>#'+t.round+'</td><td>'+p+'</td><td>'+t.stake+'</td><td style="color:var(--green)"><b>'+t.winAmount+'</b></td><td><button class="btn" style="padding:4px 8px;font-size:11px" onclick="scanCode.value=\''+t.ticketId+'\';checkRedeem()">Select & Pay</button></td></tr>'}).join("")+'</tbody></table>';
+}
+async function lookupRound(){
+  let res=await fetch("/api/round/"+lookupRoundInput.value);let d=await res.json();
+  if(!res.ok){lookupOut.innerHTML='<b style="color:var(--red)">'+d.error+'</b>';return}
+  lookupOut.innerHTML='<b style="color:var(--gold)">Round #'+d.round+' (Sum: '+d.sum+')</b><br/>'+d.drawn.map(n=>'<span class="mini-ball">'+n+'</span>').join("");
+}
+async function loadAudit(){
+  let res=await fetch("/api/audit",{headers:{"x-admin-pin":adminPin}});
+  if(!res.ok)return;
+  let a=await res.json();
+  auditSummaryRows.innerHTML='<tr><td>1. Gross Tickets Issued</td><td>'+a.grossCutCount+'</td><td>'+a.grossCutAmount.toFixed(2)+' ETB</td></tr><tr><td>2. Void / Cancelled Tickets</td><td>'+a.cancelledCount+'</td><td style="color:#fca5a5">-'+a.cancelledAmount.toFixed(2)+' ETB</td></tr><tr><td>3. Net Active Sales</td><td>'+a.netSalesCount+'</td><td><b>'+a.netSalesAmount.toFixed(2)+' ETB</b></td></tr><tr><td>4. Redeemed / Paid Out</td><td>'+a.paidCount+'</td><td style="color:var(--gold)">-'+a.totalPaidAmount.toFixed(2)+' ETB</td></tr><tr><td>5. Unpaid Winning Liability</td><td>-</td><td>'+a.unpaidAmount.toFixed(2)+' ETB</td></tr><tr style="background:#064e3b"><td><b>6. Remaining Net Balance</b></td><td>-</td><td><b style="color:var(--green)">'+a.netCashRemaining.toFixed(2)+' ETB</b></td></tr>';
+  auditRows.innerHTML=a.recentTickets.map(t=>'<tr><td>'+t.ticketId+'</td><td>'+t.branch+'</td><td>#'+t.round+'</td><td>'+t.stake+'</td><td>'+t.status+'</td><td>'+t.winAmount+'</td></tr>').join("");
+}
+function showTab(id,btn){["pos","redeem","history","audit"].forEach(v=>document.getElementById("view-"+v).style.display=v===id?"block":"none");document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));btn.classList.add("active");if(id==="audit")loadAudit()}
+sync();setInterval(sync,1000);
+</script></body></html>
