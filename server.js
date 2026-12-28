@@ -140,12 +140,9 @@ function calculateStats(history) {
 }
 
 function normalizeTicketCode(raw) {
-  let code = String(raw || "").trim().toUpperCase();
-  if (code && !code.includes("-")) {
-    code = `${CURRENT_SHOP_ID}-GD-${code}`;
-  }
-  return code;
+  return String(raw || "").trim();
 }
+
 
 function checkAdminPin(req, res) {
   const pin = String(req.headers["x-admin-pin"] || req.body?.adminPin || "").trim();
@@ -186,8 +183,8 @@ app.post("/api/ticket", async (req, res) => {
   const rawCode = "GD-" + crypto.randomBytes(3).toString("hex").toUpperCase();
   const fullTicketId = `${CURRENT_SHOP_ID}-${rawCode}`;
 
-  const ticketObj = {
-    ticketId: fullTicketId,
+  const fullTicketId = String(crypto.randomInt(10000000, 99999999));
+
     shopId: CURRENT_SHOP_ID,
     branch: branch || "Terminal-1",
     round: state.currentRound,
@@ -252,8 +249,7 @@ app.post("/api/redeem", (req, res) => {
   if (!code.startsWith(CURRENT_SHOP_ID + "-")) {
     return res.status(403).json({ error: `Invalid Shop: Only valid at ${CURRENT_SHOP_ID}` });
   }
-  const t = state.tickets[code];
-  if (!t) return res.status(404).json({ error: "Ticket not found!" });
+ 
 
   if (t.status === "CANCELLED") return res.json({ status: "CANCELLED", message: "VOID / CANCELLED Ticket!", ticket: t });
   if (t.status === "PENDING") return res.json({ status: "PENDING", message: `Round #${t.round} has not drawn yet!`, ticket: t });
