@@ -179,9 +179,8 @@ app.post("/api/ticket", async (req, res) => {
   const { betType, picks, sidePick, stake, branch } = req.body;
   const cleanStake = Number(stake);
   if (!cleanStake || cleanStake <= 0) return res.status(400).json({ error: "Please enter a valid stake amount" });
+const fullTicketId = String(crypto.randomInt(10000000, 99999999));
 
-  const rawCode = "GD-" + crypto.randomBytes(3).toString("hex").toUpperCase();
-  const fullTicketId = `${CURRENT_SHOP_ID}-${rawCode}`;
 
   const fullTicketId = String(crypto.randomInt(10000000, 99999999));
 
@@ -224,9 +223,7 @@ app.post("/api/cancel", (req, res) => {
   if (!checkAdminPin(req, res)) return;
   const code = normalizeTicketCode(req.body.ticketId);
   if (!code) return res.status(400).json({ error: "Enter Ticket ID" });
-  if (!code.startsWith(CURRENT_SHOP_ID + "-")) {
-    return res.status(403).json({ error: "Invalid Shop: Ticket belongs to another shop!" });
-  }
+  
   const t = state.tickets[code];
   if (!t) return res.status(404).json({ error: "Ticket not found!" });
   if (t.status === "CANCELLED") return res.status(400).json({ error: "Ticket is already cancelled!" });
@@ -246,9 +243,7 @@ app.post("/api/redeem", (req, res) => {
   if (!checkAdminPin(req, res)) return;
   const code = normalizeTicketCode(req.body.ticketId);
   if (!code) return res.status(400).json({ error: "Enter Ticket ID" });
-  if (!code.startsWith(CURRENT_SHOP_ID + "-")) {
-    return res.status(403).json({ error: `Invalid Shop: Only valid at ${CURRENT_SHOP_ID}` });
-  }
+  
  
 
   if (t.status === "CANCELLED") return res.json({ status: "CANCELLED", message: "VOID / CANCELLED Ticket!", ticket: t });
